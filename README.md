@@ -1,0 +1,46 @@
+# MiniCPM-o 4.5 Omni-Flow + TAIL Full-Duplex Fine-Tuning
+
+本仓库整理了 **MiniCPM-o 4.5 (9B)** 在 AnchorSpeech 全双工数据集上实际运行的完整代码，收口为 **`Data_process/`** 与 **`Finetune/`** 两大核心框架（剔除了未使用的上游冗余组件、模型权重、音频缓存及第三方评测仓库副本）。
+
+## 仓库结构
+
+```text
+Minicpm_ft/
+├── README.md                          # 总览与实验结果汇总
+├── PREPROCESS_AND_FT_LOG.md           # 完整预处理、微调与评测执行日志
+├── Data_process/                      # 【框架一：数据预处理与 TAIL 时间轴对齐】
+│   ├── README.md
+│   ├── step1_align_words.py           # 4×H100 MMS_FA 词级强制对齐（29,813 条，0 回退）
+│   ├── step2_build_tail_manifest.py   # TAIL 1s 分桶 + Ripple-Shift 保序（支持 la=300/0ms）
+│   ├── step3_verify_tail_manifest.py  # 11,004 条零泄漏与严格词序全量体检
+│   ├── run_data_process.sh            # Step 1~5 一键驱动脚本（含 25Hz S3 缓存提取）
+│   └── docs/DATA_HANDOFF_GUIDE.md
+└── Finetune/                          # 【框架二：Omni-Flow + TAIL 微调与评测】
+    ├── README.md
+    ├── minicpm_ft/                    # TAIL 补丁版 mcpmft 核心训练/序列化/推理包
+    ├── configs/                       # Stage 1 Thinker & Stage 2 Talker YAML 配置
+    ├── patches/                       # 相对上游 Omni-Interaction-Agent 的完整补丁
+    └── scripts/                       # Stage 1/2 训练、Exp 3 消融、Gander 评测 & 原生 AnchorBench 评测脚本
+```
+
+> 评测基准请独立获取官方仓库 [AnchorBench](https://github.com/xiaotongliu2001/AnchorBench)（原 `AnchorSpeech-test`），配合 `Finetune/scripts/` 中的推理适配器使用。
+
+---
+
+## 核心实验结果汇总（AnchorSpeech-test / AnchorBench，200 条）
+
+### 1) `anchor_step_100` (Walkthrough)
+| 实验组（Gander + TAIL 统一离线口径，`tail_adaptive=True, max_speak=18`） | Correct | Wrong | Invalid | Valid | **ACC (%) ↑** | **STOP (s) ↓** | **RESP (s) ↓** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Exp 0：未微调底座 MiniCPM-o 4.5** | 37 | 51 | 12 | 88 | 42.05% | 1.437 | 0.694 |
+| **Exp 1：Stage1 (`la=300`) + Stage2 Talker 全量** | 44 | 30 | 26 | 74 | **59.46%** | 1.271 | 6.152 *(中位 0.484)* |
+| **Exp 2：Stage1 (`la=300`) + Base Talker** | **52** | 40 | **8** | **92** | **56.52%** | 1.026 | 3.733 *(中位 0.356)* |
+| **Exp 3：Stage1 (`la=0`) + Base Talker** | 49 | 39 | 12 | 88 | **55.68%** | **0.794** | 3.101 |
+
+### 2) `anchor_count_100` (Counting)
+| 实验组（Gander + TAIL 统一离线口径） | Correct | Wrong | Invalid | Valid | **ACC (%) ↑** | **STOP (s) ↓** | **RESP (s) ↓** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Exp 0：未微调底座 MiniCPM-o 4.5** | **25** | 21 | 54 | 46 | **54.35%** | 1.109 | 0.740 |
+| **Exp 1：Stage1 (`la=300`) + Stage2 Talker 全量** | 7 | 12 | 81 | 19 | 36.84% | 0.377 | 0.993 |
+| **Exp 2：Stage1 (`la=300`) + Base Talker** | 7 | 48 | **45** | **55** | 12.73% | 0.374 | 1.351 |
+| **Exp 3：Stage1 (`la=0`) + Base Talker** | 9 | 45 | 46 | 54 | 16.67% | **0.369** | 0.957 |

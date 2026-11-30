@@ -1,0 +1,24 @@
+# Runtime artifacts, caches, model weights, and private audio/secrets
+.env
+*.env
+venv/
+cache/
+work_out/
+work_out_*/
+AnchorSpeech-test/
+AnchorBench-main/
+*.wav
+*.flac
+*.mp3
+*.npy
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.nemo
+*.log
+*.pid
+__pycache__/
+*.py[cod]
+.DS_Store
+._*
