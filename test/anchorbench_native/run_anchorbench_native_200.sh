@@ -3,7 +3,7 @@
 # Zero Gander (mcpmft) code; runs Count (100) -> Step (100) on 4xH100 via real-time wall-clock pacing.
 #
 # Usage:
-#   nohup bash Finetune/scripts/run_anchorbench_native_200.sh > AnchorBench-main/Evaluation/minicpm_o45_native_anchorbench/run.log 2>&1 < /dev/null &
+#   nohup bash test/anchorbench_native/run_anchorbench_native_200.sh > AnchorBench-main/Evaluation/minicpm_o45_native_anchorbench/run.log 2>&1 < /dev/null &
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
