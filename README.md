@@ -30,17 +30,21 @@ Minicpm_ft/
 ## 核心实验结果汇总（AnchorSpeech-test / AnchorBench，200 条）
 
 ### 1) `anchor_step_100` (Walkthrough)
-| 实验组（Gander + TAIL 统一离线口径，`tail_adaptive=True, max_speak=18`） | Correct | Wrong | Invalid | Valid | **ACC (%) ↑** | **STOP (s) ↓** | **RESP (s) ↓** |
+| 实验组 / 评测口径 | Correct | Wrong | Invalid | Valid | **ACC (%) ↑** | **STOP (s) ↓** | **RESP (s) ↓** |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Exp 0：未微调底座 MiniCPM-o 4.5** | 37 | 51 | 12 | 88 | 42.05% | 1.437 | 0.694 |
+| **原生底座：官方 `MiniCPM-o 4.5`（零 Gander + AnchorBench 实时流）** | 41 | 52 | **7** | **93** | 44.09% | 2.994 | 2.676 |
+| **Exp 0：未微调底座 MiniCPM-o 4.5（Gander 离线锁步）** | 37 | 51 | 12 | 88 | 42.05% | 1.437 | 0.694 |
 | **Exp 1：Stage1 (`la=300`) + Stage2 Talker 全量** | 44 | 30 | 26 | 74 | **59.46%** | 1.271 | 6.152 *(中位 0.484)* |
-| **Exp 2：Stage1 (`la=300`) + Base Talker** | **52** | 40 | **8** | **92** | **56.52%** | 1.026 | 3.733 *(中位 0.356)* |
+| **Exp 2：Stage1 (`la=300`) + Base Talker** | **52** | 40 | 8 | 92 | **56.52%** | 1.026 | 3.733 *(中位 0.356)* |
 | **Exp 3：Stage1 (`la=0`) + Base Talker** | 49 | 39 | 12 | 88 | **55.68%** | **0.794** | 3.101 |
+| *参考：AnchorBench 官方榜单 `MiniCPM`* | *14* | *25* | *61* | *39* | *35.90%* | *3.149* | *0.989* |
 
 ### 2) `anchor_count_100` (Counting)
-| 实验组（Gander + TAIL 统一离线口径） | Correct | Wrong | Invalid | Valid | **ACC (%) ↑** | **STOP (s) ↓** | **RESP (s) ↓** |
+| 实验组 / 评测口径 | Correct | Wrong | Invalid | Valid | **ACC (%) ↑** | **STOP (s) ↓** | **RESP (s) ↓** |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| **Exp 0：未微调底座 MiniCPM-o 4.5** | **25** | 21 | 54 | 46 | **54.35%** | 1.109 | 0.740 |
+| **原生底座：官方 `MiniCPM-o 4.5`（零 Gander + AnchorBench 实时流）** | **25** | 21 | 54 | 46 | **54.35%** | 2.151 | 2.737 |
+| **Exp 0：未微调底座 MiniCPM-o 4.5（Gander 离线锁步）** | **25** | 21 | 54 | 46 | **54.35%** | 1.109 | 0.740 |
 | **Exp 1：Stage1 (`la=300`) + Stage2 Talker 全量** | 7 | 12 | 81 | 19 | 36.84% | 0.377 | 0.993 |
 | **Exp 2：Stage1 (`la=300`) + Base Talker** | 7 | 48 | **45** | **55** | 12.73% | 0.374 | 1.351 |
 | **Exp 3：Stage1 (`la=0`) + Base Talker** | 9 | 45 | 46 | 54 | 16.67% | **0.369** | 0.957 |
+| *参考：AnchorBench 官方榜单 `MiniCPM`* | *11* | *17* | *72* | *28* | *39.29%* | *1.847* | *1.533* |

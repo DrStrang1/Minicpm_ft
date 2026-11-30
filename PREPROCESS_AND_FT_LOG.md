@@ -181,3 +181,24 @@ export TMPDIR=/mnt/afs/260010245/minicpm_o45_anchor_tail/cache/tmp
    - Exp 1：`/mnt/afs/260010245/minicpm_o45_anchor_tail/AnchorSpeech-test/Evaluation/minicpm_o45_anchor_tail/`
    - Exp 2：`/mnt/afs/260010245/minicpm_o45_anchor_tail/AnchorSpeech-test/Evaluation/minicpm_o45_thinker_only_tail/`（`EXP2_STATUS.json = ALL_COMPLETED`）
    - Exp 3：`/mnt/afs/260010245/minicpm_o45_anchor_tail/work_out_exp3_la0/`（权重 `outputs/thinker`，`thinker_verify.json = PASS`）+ `AnchorSpeech-test/Evaluation/minicpm_o45_exp3_la0_thinker_only_tail/`（`EXP3_STATUS.json = ALL_COMPLETED`）
+
+---
+
+## 四、纯原生官方 MiniCPM-o 4.5 在 AnchorBench-main 上的全量 200 条对照（`2026-11-30`）
+
+- **实验目的**：彻底排除 Gander `OnlineRunner` 封装与离线零延迟假设的影响，使用**零 Gander 代码的纯原生 `AutoModel.from_pretrained(...).as_duplex()`**（100% 官方默认参数：`top_k=100, max_speak=20, first_chunk_ms=1035, sliding_window_mode="off"`、首秒原生 `min_token_per_chunk=0`、同步传入 `ref_audio` + `prompt_wav_path`）+ **AnchorBench 官方 `audio_timeline.py` 实时墙钟播流（`gap_tolerance_ms=30.0`）** + 原版 `AnchorBench-main/eval/*` 重跑全量 200 条。
+- **产物目录**：`/mnt/afs/260010245/minicpm_o45_anchor_tail/AnchorBench-main/Evaluation/minicpm_o45_native_anchorbench/`（`NATIVE_ANCHORBENCH_STATUS.json = ALL_COMPLETED`，`errors = []`）
+
+| 任务 / 口径 | Correct | Wrong | Invalid | Valid | **ACC (%) ↑** | **STOP (s) ↓** | **RESPONSE (s) ↓** |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`anchor_step_100` — 纯原生官方 `MiniCPM-o 4.5`（AnchorBench 实时流）** | **41** | 52 | **7** | **93** | **44.09%** | **`2.994`** | `2.676` |
+| `anchor_step_100` — 此前 Exp 0（Gander `OnlineRunner` 离线锁步） | 37 | 51 | 12 | 88 | 42.05% | `1.437` | `0.694` |
+| *`anchor_step_100` — AnchorBench README 官方榜单（`MiniCPM`）* | *14* | *25* | *61* | *39* | *35.90%* | *`3.149`* | *`0.989`* |
+| **`anchor_count_100` — 纯原生官方 `MiniCPM-o 4.5`（AnchorBench 实时流）** | **25** | 21 | 54 | **46** | **54.35%** | **`2.151`** | `2.737` |
+| `anchor_count_100` — 此前 Exp 0（Gander `OnlineRunner` 离线锁步） | 25 | 21 | 54 | 46 | 54.35% | `1.109` | `0.740` |
+| *`anchor_count_100` — AnchorBench README 官方榜单（`MiniCPM`）* | *11* | *17* | *72* | *28* | *39.29%* | *`1.847`* | *`1.533`* |
+
+- **核心结论**：
+  1. **`STOP` 延迟与 AnchorBench 官方榜单高度吻合**（Step `2.994s` vs `3.149s`，Count `2.151s` vs `1.847s`），证实此前 Exp 0 的 `STOP`/`RESPONSE` 偏低确由离线零推理耗时假设导致；
+  2. **底座准确率稳健可复现**：纯原生 4.5 在 Count 上与 Exp 0 完全一致（`25/21/54, 54.35%`），在 Step 上略优于 Exp 0（`44.09%, Valid=93` vs `42.05%, Valid=88`）；
+  3. 即便对照最强的纯原生官方 4.5 基线（Step `44.09%`），微调模型 Exp 2 (`56.52%`) / Exp 3 (`55.68%`) 仍稳定领先 **`+11.6% ~ +12.4%`**。

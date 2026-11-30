@@ -17,7 +17,8 @@
 | `scripts/run_eval_exp0_base.sh` | Exp 0（底座 + Gander 口径）启动脚本 |
 | `scripts/run_eval_exp2_thinker.sh` | Exp 2（`la=300` Stage 1 Thinker + Base Talker）启动脚本 |
 | `scripts/anchorbench_minicpm_native.py` | **纯原生官方 `MiniCPM-o 4.5` (`model.as_duplex()`)** 实时墙钟适配器（零 Gander 依赖，直接复用 AnchorBench `audio_timeline.py`） |
-| `scripts/run_anchorbench_native_suite.sh` | 官方原生 `MiniCPM-o 4.5` 在 `AnchorBench` 上的全流程评测脚本 |
+| `scripts/run_anchorbench_native_suite.sh` | 官方原生 `MiniCPM-o 4.5` 在 `AnchorBench` 上的单任务评测套件（clean → ASR/VAD → dynamic → Judge → 延迟） |
+| `scripts/run_anchorbench_native_200.sh` | 官方原生 `MiniCPM-o 4.5` 在 `AnchorBench` 上的全量 200 条（Count + Step）`nohup` 一键启动脚本 |
 
 ## 常用启动命令
 
@@ -31,6 +32,6 @@ nohup bash Finetune/scripts/run_stage1_stage2_ft.sh > work_out/logs/full_ft_mast
 # 2) Exp 3 (lookahead_ms=0) 重建 manifest + Thinker-only 微调 + 评测
 nohup bash Finetune/scripts/run_exp3_la0_ft.sh > work_out_exp3_la0/logs/exp3.log 2>&1 < /dev/null &
 
-# 3) 官方原生 MiniCPM-o 4.5 AnchorBench 实时流评测
-bash Finetune/scripts/run_anchorbench_native_suite.sh count AnchorBench-main/Evaluation/minicpm_o45_native_anchorbench/anchor_count_100 4
+# 3) 官方原生 MiniCPM-o 4.5 AnchorBench 全量 200 条实时墙钟流评测
+nohup bash Finetune/scripts/run_anchorbench_native_200.sh > AnchorBench-main/Evaluation/minicpm_o45_native_anchorbench/run.log 2>&1 < /dev/null &
 ```
