@@ -15,7 +15,7 @@ PROJECT="/mnt/afs/260010245/minicpm_o45_anchor_tail"
 BENCH_DIR="$PROJECT/AnchorBench-main"
 INFER_PY="$PROJECT/venv/bin/python"
 EVAL_PY="/data/250010188/miniconda3/envs/tri/bin/python"
-INFER_SCRIPT="$PROJECT/Finetune/scripts/anchorbench_minicpm_native.py"
+INFER_SCRIPT="$PROJECT/test/anchorbench_native/anchorbench_minicpm_native.py"
 EVAL_SHIM="$PROJECT/cache/eval_shim"
 
 # Strictly isolate all caches inside /mnt/afs/260010245

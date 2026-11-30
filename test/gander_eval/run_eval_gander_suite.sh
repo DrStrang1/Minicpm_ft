@@ -17,7 +17,7 @@ PROJECT="/mnt/afs/260010245/minicpm_o45_anchor_tail"
 ANCHOR_DIR="$PROJECT/AnchorSpeech-test"
 INFER_PY="$PROJECT/venv/bin/python"
 EVAL_PY="/data/250010188/miniconda3/envs/tri/bin/python"
-INFER_SCRIPT="$PROJECT/Finetune/scripts/run_eval_minicpm_gander.py"
+INFER_SCRIPT="$PROJECT/test/gander_eval/run_eval_minicpm_gander.py"
 
 # Isolate ALL caches strictly inside /mnt/afs/260010245 (zero writes to /root, /tmp, /data/250010188)
 export HOME="$PROJECT/cache/home"

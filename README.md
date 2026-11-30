@@ -1,6 +1,6 @@
 # MiniCPM-o 4.5 Omni-Flow + TAIL Full-Duplex Fine-Tuning
 
-本仓库整理了 **MiniCPM-o 4.5 (9B)** 在 AnchorSpeech 全双工数据集上实际运行的完整代码，收口为 **`Data_process/`** 与 **`Finetune/`** 两大核心框架（剔除了未使用的上游冗余组件、模型权重、音频缓存及第三方评测仓库副本）。
+本仓库整理了 **MiniCPM-o 4.5 (9B)** 在 AnchorSpeech 全双工数据集上实际运行的完整代码，收口为 **`Data_process/`**、**`Finetune/`** 与 **`test/`** 三大并列框架（剔除了未使用的上游冗余组件、模型权重、音频缓存及第三方评测仓库副本）。
 
 ## 仓库结构
 
@@ -15,15 +15,19 @@ Minicpm_ft/
 │   ├── step3_verify_tail_manifest.py  # 11,004 条零泄漏与严格词序全量体检
 │   ├── run_data_process.sh            # Step 1~5 一键驱动脚本（含 25Hz S3 缓存提取）
 │   └── docs/DATA_HANDOFF_GUIDE.md
-└── Finetune/                          # 【框架二：Omni-Flow + TAIL 微调与评测】
+├── Finetune/                          # 【框架二：Omni-Flow + TAIL 两阶段微调】
+│   ├── README.md
+│   ├── minicpm_ft/                    # TAIL 补丁版 mcpmft 核心训练/序列化包
+│   ├── configs/                       # Stage 1 Thinker & Stage 2 Talker YAML 配置
+│   ├── patches/                       # 相对上游 Omni-Interaction-Agent 的完整补丁
+│   └── scripts/                       # Stage 1/2 全量微调 & Exp 3 (la=0) 训练脚本
+└── test/                              # 【框架三：推理与 AnchorBench 评测】
     ├── README.md
-    ├── minicpm_ft/                    # TAIL 补丁版 mcpmft 核心训练/序列化/推理包
-    ├── configs/                       # Stage 1 Thinker & Stage 2 Talker YAML 配置
-    ├── patches/                       # 相对上游 Omni-Interaction-Agent 的完整补丁
-    └── scripts/                       # Stage 1/2 训练、Exp 3 消融、Gander 评测 & 原生 AnchorBench 评测脚本
+    ├── gander_eval/                   # Gander + TAIL 离线锁步评测脚本（Exp 0~3）
+    └── anchorbench_native/            # 纯原生官方 MiniCPM-o 4.5 实时墙钟流评测脚本
 ```
 
-> 评测基准请独立获取官方仓库 [AnchorBench](https://github.com/xiaotongliu2001/AnchorBench)，配合 `Finetune/scripts/` 中的推理适配器使用。
+> 评测基准请独立获取官方仓库 [AnchorBench](https://github.com/xiaotongliu2001/AnchorBench)，配合 `test/` 中的推理适配器使用。
 
 ---
 

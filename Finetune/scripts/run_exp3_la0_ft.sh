@@ -10,7 +10,7 @@ MODEL=/mnt/afs/260010245/ME2605_project/models/MiniCPM-o-4_5
 WORK_OLD="$PROJECT/work_out"
 WORK="$PROJECT/work_out_exp3_la0"
 PY="$PROJECT/venv/bin/python"
-SUITE="$FT_DIR/scripts/run_eval_gander_suite.sh"
+SUITE="$PROJECT/test/gander_eval/run_eval_gander_suite.sh"
 STATUS="$WORK/logs/EXP3_STATUS.json"
 EVAL_ROOT="$ANCHOR/Evaluation/minicpm_o45_exp3_la0_thinker_only_tail"
 
