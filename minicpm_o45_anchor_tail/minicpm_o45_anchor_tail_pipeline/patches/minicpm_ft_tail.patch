@@ -1,0 +1,82 @@
+diff --git a/minicpm_ft/mcpmft/data/serialize_duplex.py b/minicpm_ft/mcpmft/data/serialize_duplex.py
+index de62b8b..1c9d5fc 100644
+--- a/minicpm_ft/mcpmft/data/serialize_duplex.py
++++ b/minicpm_ft/mcpmft/data/serialize_duplex.py
+@@ -263,7 +263,41 @@ def serialize_duplex_sample(
+         last_end_ms = turn.end_ms or t_start
+         previous_turn_closed = turn_closed
+         s3 = turn.meta.get("s3_codes") or []
+-        text_chunks = [text_ids[i : i + K] for i in range(0, len(text_ids), K)]
++        tail_chunks_ids = turn.meta.get("unit_text_token_ids")
++        tail_chunks_str = turn.meta.get("unit_text_chunks_str")
++        if tail_chunks_ids is not None:
++            if (
++                not isinstance(tail_chunks_ids, list)
++                or not tail_chunks_ids
++                or any(
++                    not isinstance(chunk, list)
++                    or not chunk
++                    or any(not isinstance(tid, int) or isinstance(tid, bool) for tid in chunk)
++                    for chunk in tail_chunks_ids
++                )
++            ):
++                raise ValueError(
++                    f"Invalid unit_text_token_ids for sample={sample.id!r}: "
++                    "expected non-empty list[list[int]]"
++                )
++            text_chunks = [list(chunk) for chunk in tail_chunks_ids]
++        elif tail_chunks_str is not None:
++            if (
++                not isinstance(tail_chunks_str, list)
++                or not tail_chunks_str
++                or any(not isinstance(chunk, str) for chunk in tail_chunks_str)
++            ):
++                raise ValueError(
++                    f"Invalid unit_text_chunks_str for sample={sample.id!r}: "
++                    "expected non-empty list[str]"
++                )
++            text_chunks = [_enc(tokenizer, chunk) for chunk in tail_chunks_str]
++            if any(not chunk for chunk in text_chunks):
++                raise ValueError(
++                    f"Empty tokenized TAIL chunk in unit_text_chunks_str for sample={sample.id!r}"
++                )
++        else:
++            text_chunks = [text_ids[i : i + K] for i in range(0, len(text_ids), K)]
+         n_units = max(len(text_chunks), 1)
+         code_slices = split_s3_codes_for_text_units(
+             s3,
+diff --git a/minicpm_ft/mcpmft/infer/online.py b/minicpm_ft/mcpmft/infer/online.py
+index 5a7aaa3..cf8b1fe 100644
+--- a/minicpm_ft/mcpmft/infer/online.py
++++ b/minicpm_ft/mcpmft/infer/online.py
+@@ -203,6 +203,9 @@ class DuplexParams:
+     ls_mode: str = "explicit"
+     # Match the lexical-token count used by data.duplex_text_tokens_per_unit in training.
+     speak_text_tokens_per_unit: int = 4
++    # When True, enable MiniCPM-o 4.5 native TAIL adaptive text length per 1s unit
++    # (up to max_new_speak_tokens_per_chunk) instead of hard-masking after speak_text_tokens_per_unit.
++    tail_adaptive_text: bool = False
+     max_new_speak_tokens_per_chunk: int = 7
+     max_new_tool_tokens: int = 96
+     max_tool_response_tokens: int = 256
+@@ -253,6 +256,7 @@ class OnlineRunner:
+         duplex_kwargs = dict(self.params.__dict__)
+         duplex_kwargs.pop("decode_mode")
+         duplex_kwargs.pop("speak_text_tokens_per_unit")
++        duplex_kwargs.pop("tail_adaptive_text")
+         duplex_kwargs.pop("talker_speech_tokens_per_unit")
+         duplex_kwargs.pop("talker_final_speech_tokens_max")
+         duplex_kwargs.pop("max_new_tool_tokens")
+@@ -605,7 +609,11 @@ class OnlineRunner:
+             logits, args, decode_call_kwargs = _extract_decode_logits(
+                 args, decode_call_kwargs
+             )
+-            if speak_action and content_tokens >= self.params.speak_text_tokens_per_unit:
++            if (
++                speak_action
++                and not self.params.tail_adaptive_text
++                and content_tokens >= self.params.speak_text_tokens_per_unit
++            ):
+                 constrained = _mask_generation_logits(
+                     logits,
+                     allowed=(self.chunk_eos_token_id, self.turn_eos_token_id),

@@ -1,0 +1,135 @@
+# MiniCPM-o 4.5 Audio-Only Omni-Flow + TAIL Post-Training — Stage 2 (Talker)
+#
+# Pre-requisite:
+#   1. Apply patches/minicpm_ft_tail.patch to Omni-Interaction-Agent
+#   2. Finish Stage 1 Thinker training
+#   3. Run `./scripts/prepare_data.sh s3 <this_yaml>` to build s3_cache_dir + READY.json
+
+model:
+  model_name_or_path: /ABSOLUTE/PATH/TO/MiniCPM-o-4_5
+  processor_name_or_path: /ABSOLUTE/PATH/TO/MiniCPM-o-4_5
+  trust_remote_code: true
+  torch_dtype: bfloat16
+  attn_implementation: sdpa
+  init_vision: false
+  init_audio: true
+  init_tts: true
+  token2wav_dir: null
+  low_cpu_mem_usage: true
+  device_map: null
+
+audio:
+  sample_rate: 16000
+  audio_chunk_length: 1
+  whisper_hop_length: 160
+  audio_pool_step: 5
+
+audio_augment:
+  enabled: false
+
+talker:
+  tts_proj_layer: -1
+  codes_per_text_token: 6
+  audio_eos_id: 6561
+  audio_bos_id: 151687
+  detach_llm_for_tts: always
+  turn_gap_ms: 2000
+  max_talker_tokens: 4096
+
+freeze:
+  tune_vision: false
+  tune_resampler: false
+  tune_audio_encoder: false
+  tune_audio_proj: false
+  tune_llm: false
+  tune_tts_proj: true
+  tune_tts_decoder: true
+
+path:
+  paradigm: omniflow
+  enable_s2t: true
+  enable_t2s: true
+  enable_vision: false
+  enable_omniflow: true
+
+data:
+  release_root: null
+  manifest_paths:
+    - /ABSOLUTE/PATH/TO/work_out/manifests/anchor_count_interruption.tail.jsonl
+    - /ABSOLUTE/PATH/TO/work_out/manifests/anchor_step_interruption.tail.jsonl
+    - /ABSOLUTE/PATH/TO/work_out/manifests/anchor_count_backchannel.tail.jsonl
+    - /ABSOLUTE/PATH/TO/work_out/manifests/anchor_step_backchannel.tail.jsonl
+  manifest_row_counts: []
+  manifest_sample_counts: [936, 7238, 30, 2014]
+  manifest_mix_strategy: smooth
+  manifest_mix_weights: []
+  frontbrain_tool_protocol: none
+  frontbrain_omni_manifest_paths: []
+  frontbrain_tool_manifest_paths: []
+  frontbrain_use_sample_pinned_context: true
+  s3_cache_dir: /ABSOLUTE/PATH/TO/work_out/s3_cache
+  shuffle: true
+  shuffle_block_bytes: 262144
+  max_seq_length: 16384
+  strict_no_truncation: true
+  max_audio_seconds: null
+  kv_delete_mask: true
+  kv_keep_previous_units: 128
+  sliding_window_training: window_no_previous
+  context_training_semantics: all_unit_4d_mask_v1
+  context_max_units: 128
+  context_previous_max_tokens: 0
+  duplex_text_tokens_per_unit: 4
+  duplex_speech_tokens_per_unit: 25
+  idle_gap_augmentation: false
+  include_duplex_system_prompt: true
+  duplex_system_prompt: "Streaming Omni Conversation."
+  seed: 42
+
+train:
+  mode: custom
+  output_dir: /ABSOLUTE/PATH/TO/work_out/outputs/talker
+  deepspeed: configs/deepspeed/zero2.json
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 4
+  num_train_epochs: 2.0
+  max_steps: -1
+  learning_rate: 2.0e-5
+  projector_learning_rate: 2.0e-5
+  tts_learning_rate: 2.0e-5
+  lr_scheduler_type: linear
+  weight_decay: 0.01
+  warmup_ratio: 0.03
+  max_grad_norm: 1.0
+  logging_steps: 10
+  save_steps: 500
+  save_total_limit: 3
+  bf16: true
+  gradient_checkpointing: true
+  text_loss_weight: 0.0
+  audio_loss_weight: 1.0
+  control_loss_weight: 0.0
+  save_trainable_only: true
+  dataloader_num_workers: 2
+  ddp_find_unused_parameters: false
+  report_to: null
+
+runtime:
+  init_checkpoint: /ABSOLUTE/PATH/TO/work_out/outputs/thinker
+  init_checkpoint_prefixes:
+    - llm.
+    - audio_projection_layer.
+    # If Stage 1 tuned `apm`, uncomment below:
+    # - apm.
+  resume_from_checkpoint: null
+  dry_run: false
+  skip_final_save: false
+
+launch:
+  hosts:
+    - localhost
+  gpus_per_node: 4
+  master_port: 29501
+  log_dir: /ABSOLUTE/PATH/TO/work_out/logs/launcher_talker
+  local_cache_dir: /ABSOLUTE/PATH/TO/work_out/launch_cache
+  omp_num_threads: 8

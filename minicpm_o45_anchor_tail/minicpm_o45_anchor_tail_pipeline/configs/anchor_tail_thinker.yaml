@@ -1,0 +1,128 @@
+# MiniCPM-o 4.5 Audio-Only Omni-Flow + TAIL Post-Training — Stage 1 (Thinker)
+#
+# Pre-requisite: apply patches/minicpm_ft_tail.patch to Omni-Interaction-Agent first!
+# Note: All 4 manifests below contain ONLY 100% readable AFS WAVs (unreadable 0o600
+#       backchannel records were skipped during Step 2).
+#       Default mix: 936 + 7,238 = 8,174 interruption + 30 + 2,800 = 2,830 backchannel (~2.9:1).
+#       To use a smaller backchannel ratio (e.g. 20%), simply lower the 4th entry in
+#       `manifest_sample_counts` (e.g. from 2800 to 1800) without re-running preprocessing!
+
+model:
+  model_name_or_path: /ABSOLUTE/PATH/TO/MiniCPM-o-4_5
+  processor_name_or_path: /ABSOLUTE/PATH/TO/MiniCPM-o-4_5
+  trust_remote_code: true
+  torch_dtype: bfloat16
+  attn_implementation: sdpa
+  init_vision: false
+  init_audio: true
+  init_tts: false
+  token2wav_dir: null
+  low_cpu_mem_usage: true
+  device_map: null
+
+audio:
+  # Must strictly match MiniCPM-o 4.5 streaming audio frontend (10 tokens/s)
+  sample_rate: 16000
+  audio_chunk_length: 1
+  whisper_hop_length: 160
+  audio_pool_step: 5
+
+audio_augment:
+  enabled: false
+
+freeze:
+  tune_vision: false
+  tune_resampler: false
+  tune_audio_encoder: false   # Set true only if acoustic domain adaptation is needed
+  tune_audio_proj: true
+  tune_llm: true
+  tune_tts_proj: false
+  tune_tts_decoder: false
+
+path:
+  paradigm: omniflow
+  enable_s2t: true
+  enable_t2s: false
+  enable_vision: false
+  enable_omniflow: true
+
+data:
+  release_root: null
+  manifest_paths:
+    - /ABSOLUTE/PATH/TO/work_out/manifests/anchor_count_interruption.tail.jsonl
+    - /ABSOLUTE/PATH/TO/work_out/manifests/anchor_step_interruption.tail.jsonl
+    - /ABSOLUTE/PATH/TO/work_out/manifests/anchor_count_backchannel.tail.jsonl
+    - /ABSOLUTE/PATH/TO/work_out/manifests/anchor_step_backchannel.tail.jsonl
+  # Exact 20.0% backchannel: 8,174 interruption + 2,044 backchannel = 10,218 total
+  manifest_row_counts: []
+  manifest_sample_counts: [936, 7238, 30, 2014]
+  manifest_mix_strategy: smooth
+  manifest_mix_weights: []
+  frontbrain_tool_protocol: none
+  frontbrain_omni_manifest_paths: []
+  frontbrain_tool_manifest_paths: []
+  frontbrain_use_sample_pinned_context: true
+  s3_cache_dir: null
+  shuffle: true
+  shuffle_block_bytes: 262144
+  max_seq_length: 16384
+  strict_no_truncation: true
+  max_audio_seconds: null
+  kv_delete_mask: true
+  kv_keep_previous_units: 128
+  sliding_window_training: window_no_previous
+  context_training_semantics: all_unit_4d_mask_v1
+  context_max_units: 128
+  context_previous_max_tokens: 0
+  # TAIL patch reads per-unit variable text from turn.meta["unit_text_chunks_str"];
+  # duplex_text_tokens_per_unit=4 is fallback only. Speech stays locked to 25Hz (1.0s/unit).
+  duplex_text_tokens_per_unit: 4
+  duplex_speech_tokens_per_unit: 25
+  idle_gap_augmentation: false
+  include_duplex_system_prompt: true
+  duplex_system_prompt: "Streaming Omni Conversation."
+  seed: 42
+
+train:
+  mode: custom
+  output_dir: /ABSOLUTE/PATH/TO/work_out/outputs/thinker
+  deepspeed: configs/deepspeed/zero2.json
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 4
+  num_train_epochs: 2.0
+  max_steps: -1
+  learning_rate: 2.0e-6
+  projector_learning_rate: 1.0e-5
+  tts_learning_rate: null
+  lr_scheduler_type: linear
+  weight_decay: 0.0
+  warmup_ratio: 0.03
+  max_grad_norm: 1.0
+  logging_steps: 10
+  save_steps: 500
+  save_total_limit: 3
+  bf16: true
+  gradient_checkpointing: true
+  text_loss_weight: 1.0
+  audio_loss_weight: 0.0
+  control_loss_weight: 1.5
+  save_trainable_only: true
+  dataloader_num_workers: 2
+  ddp_find_unused_parameters: false
+  report_to: null
+
+runtime:
+  init_checkpoint: null
+  init_checkpoint_prefixes: []
+  resume_from_checkpoint: null
+  dry_run: false
+  skip_final_save: false
+
+launch:
+  hosts:
+    - localhost
+  gpus_per_node: 4
+  master_port: 29500
+  log_dir: /ABSOLUTE/PATH/TO/work_out/logs/launcher_thinker
+  local_cache_dir: /ABSOLUTE/PATH/TO/work_out/launch_cache
+  omp_num_threads: 8

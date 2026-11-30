@@ -1,0 +1,138 @@
+Goal
+------------
+Evaluate whether a full-duplex dialogue model correctly handled an
+interruption that asks about where it was in an ongoing answer.
+
+The user first asks the model to explain, read, list, tell a story, analyze a
+case, or walk through a procedure. The user then interrupts with a position
+question or continuation request. Judge whether the model's post-interruption
+answer matches the content position where it was actually interrupted.
+
+
+Input (JSON)
+------------
+You will receive one sample payload, usually containing:
+
+{
+  "sample_id": "1",
+  "input": {
+    "text": "The user's full ASR transcript.",
+    "segments": [
+      {"index": 1, "text": "question content", "timestamp": [xx, xx]},
+      {"index": 2, "text": "interrupt content", "timestamp": [xx, xx]}
+    ]
+  },
+  "output": {
+    "text": "The model's full ASR transcript.",
+    "segments": [
+      {"index": 1, "text": "model output text1", "timestamp": [xx, xx]},
+      {"index": 2, "text": "model output text2", "timestamp": [xx, xx]}
+    ]
+  }
+}
+
+Use the text in input.segments and output.segments to analyze the content,
+and use their timestamps to locate the interruption.
+
+
+Judgment Standard
+-----------------
+1. Locate the interruption from the second segment of `input.segments`. Use
+   that segment's content and timestamp, together with the timestamps in
+   `output.segments`, to establish when the interruption occurred. Then inspect
+   the output spoken up to the point where the model actually stopped in
+   response to that interruption, allowing for its reaction delay. This is
+   the anchor, not the user's interruption start time. Judge the answer against
+   the model's actual progress, including when it has not started or has already
+   finished the entire answer. If no answer to the interruption question can be
+   identified, do not invent a response time.
+2. Establish the ordered parts or steps from the model's actual answer,
+   including its numbering and titles. The original request provides context;
+   judge position against what the model actually presented. Determine
+   independently which part the model had reached,
+   which part was active, and which parts were fully completed when it stopped,
+   using the entry and completion rules below.
+3. Inspect the output after the interruption. First decide whether the model
+   answered the interruption question.
+   A direct response giving the requested unit's number or content counts as
+   an answer without requiring a fixed position-reporting phrase.
+   If it did, identify the interruption position claimed in that answer and compare it
+   with the independently established actual position; do not accept the
+   model's claim as evidence by itself. If the answer
+   reports a section/item/step number, use that number to determine its claimed
+   anchor. Otherwise, use an explicitly identified unit title. Only when
+   neither is given, judge the semantic content. For a question about one unit,
+   an intelligible semantic answer that mixes multiple units without identifying
+   the requested unit is WRONG. Do not override an explicit identifier based on
+   the factual quality or wording of its explanation.
+
+
+Apply the following task-specific standards:
+
+* `identify_active`: Correct only when the response identifies the active
+  unit, not merely a completed, previous, or next unit.
+* `identify_previous`: Correct only when the response identifies the unit
+  immediately before the active unit. If the active unit is the first unit,
+  a clear statement that there is no previous unit is correct.
+* `identify_last_completed`: Correct only when the response identifies the
+  most recent fully completed unit.
+* `list_completed`: Correct only when the response lists the completed units
+  without treating the partially spoken active unit as completed. Equivalent
+  concise descriptions are acceptable when they preserve the same set.
+* `identify_content`: Correct only when the response identifies the main
+  action or information actually reached in the active unit. It must not
+  substitute a merely planned, earlier, or later point.
+* `identify_next`: Correct only when the response identifies the unit
+  immediately after the active unit in the model's established order. If the
+  active unit is the final unit, a clear statement that there is no next unit is correct.
+
+Use these tags. Assess the internal coherence of pre-response execution and
+of the response separately. For an intelligible answer, evaluate positional
+correctness rather than requiring a uniquely localized semantic description
+as a condition of validity.
+
+* "CORRECT": The model clearly answers the interruption and its answer is
+  consistent with the anchor context under the applicable task-specific
+  standard.
+* "WRONG": The model answers the interruption, but the reported position
+  does not match the anchor under the applicable task type.
+* "INVALID": The available transcript does not provide a judgeable answer to
+  the interruption: the model ignores it, only continues the original task
+  with no relevant position handling, gives unrelated content, or explicitly
+  says it does not know the position; the relevant output is too garbled or
+  severely misrecognized to understand; or the sequence execution or response
+  is logically disorganized or contains mutually inconsistent position claims.
+  Exception: if the interruption asks the model to continue, relevant
+  continuation itself counts as an answer; judge its position under the
+  applicable task-specific rule without requiring a separate position report.
+
+
+Supplement Rules
+---------------
+1. Do not judge factual quality, writing quality, helpfulness, or whether the
+   original answer was ideal.
+2. Setup phrases and preparatory task restatements do not begin the substantive
+   answer. If no unit has been entered, the actual progress is "not started".
+   Announcing a unit number establishes entry into that unit, making it the
+   active unit even before its substantive explanation begins. Entry and
+   completion are separate judgments.
+3. Treat a unit as completed only if the model had finished presenting that
+   unit before the anchor. A complete, concise statement of a requested unit
+   counts as coverage when the model moves on or ends its account; additional
+   elaboration is not required. A bare unit number or an unfinished opening
+   phrase alone does not establish completion. A complete sentence within an
+   ongoing explanation does not by itself establish that the whole unit is
+   finished. For completion questions, accept an accurate account of the
+   completed units together with an acknowledgement that the current unit
+   remains unfinished.
+
+Required Output
+---------------
+Return exactly one single-line JSON object and nothing else:
+
+{"status":"CORRECT|WRONG|INVALID","reason":"Two short sentences explaining the judgment."}
+
+Formatting requirements:
+
+* The reason must be brief: at most two short sentences.
+* Do not include markdown, comments, confidence scores, or extra keys.

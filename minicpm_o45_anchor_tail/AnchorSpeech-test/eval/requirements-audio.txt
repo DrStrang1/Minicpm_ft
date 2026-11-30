@@ -1,0 +1,19 @@
+# Tested with Python 3.10 in the full-duplex-bench environment.
+--extra-index-url https://download.pytorch.org/whl/cu128
+
+# GPU stack: keep the CUDA 12.8 builds used by the working environment.
+torch==2.10.0+cu128
+torchaudio==2.10.0+cu128
+cuda-bindings==12.9.4
+
+# Evaluation and dynamic input construction.
+openai==2.29.0
+python-dotenv==1.2.2
+numpy==2.2.6
+scipy==1.15.3
+soundfile==0.13.1
+
+# Audio transcription and speech segmentation.
+nemo_toolkit[asr]==2.7.1
+silero-vad==6.2.1
+tqdm==4.67.3
