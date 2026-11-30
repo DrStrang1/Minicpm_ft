@@ -23,7 +23,7 @@ Minicpm_ft/
     └── scripts/                       # Stage 1/2 训练、Exp 3 消融、Gander 评测 & 原生 AnchorBench 评测脚本
 ```
 
-> 评测基准请独立获取官方仓库 [AnchorBench](https://github.com/xiaotongliu2001/AnchorBench)（原 `AnchorSpeech-test`），配合 `Finetune/scripts/` 中的推理适配器使用。
+> 评测基准请独立获取官方仓库 [AnchorBench](https://github.com/xiaotongliu2001/AnchorBench)，配合 `Finetune/scripts/` 中的推理适配器使用。
 
 ---
 
